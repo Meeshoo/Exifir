@@ -1,6 +1,6 @@
 [package]
 name = "exifir"
-version = "0.1.0"
+version = "0.2.0"
 description = "A small desktop application for editing image EXIF metadata"
 readme = "README.md"
 license = "GPL-3.0-only"
