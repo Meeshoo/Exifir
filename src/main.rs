@@ -492,29 +492,33 @@ fn get_metadata(image_path: &PathBuf) -> ImageMetadata {
         _ => &String::new(),
     };
 
-    let degrees = f64::from(gps_latitude[0].nominator) / f64::from(gps_latitude[0].denominator);
-    let minutes = f64::from(gps_latitude[1].nominator) / f64::from(gps_latitude[1].denominator);
-    let seconds = f64::from(gps_latitude[2].nominator) / f64::from(gps_latitude[2].denominator);
+    if gps_latitude.len() > 0 {
 
-    let latitude_dms: DMS;
-    if gps_latitude_ref == "N" {
-        latitude_dms = DMS::new(
-            degrees as u16,
-            minutes as u8,
-            seconds,
-            Some(Cardinal::North),
-        );
-        image_metadata.gps_latitude = latitude_dms.to_ddeg_angle().to_string();
-    } else if gps_latitude_ref == "S" {
-        latitude_dms = DMS::new(
-            degrees as u16,
-            minutes as u8,
-            seconds,
-            Some(Cardinal::South),
-        );
-        image_metadata.gps_latitude = latitude_dms.to_ddeg_angle().to_string();
-    } else {
-        println!("Some issue with latitude_ref")
+        let degrees = f64::from(gps_latitude[0].nominator) / f64::from(gps_latitude[0].denominator);
+        let minutes = f64::from(gps_latitude[1].nominator) / f64::from(gps_latitude[1].denominator);
+        let seconds = f64::from(gps_latitude[2].nominator) / f64::from(gps_latitude[2].denominator);
+
+        let latitude_dms: DMS;
+        if gps_latitude_ref == "N" {
+            latitude_dms = DMS::new(
+                degrees as u16,
+                minutes as u8,
+                seconds,
+                Some(Cardinal::North),
+            );
+            image_metadata.gps_latitude = latitude_dms.to_ddeg_angle().to_string();
+        } else if gps_latitude_ref == "S" {
+            latitude_dms = DMS::new(
+                degrees as u16,
+                minutes as u8,
+                seconds,
+                Some(Cardinal::South),
+            );
+            image_metadata.gps_latitude = latitude_dms.to_ddeg_angle().to_string();
+        } else {
+            println!("Some issue with latitude_ref")
+        }
+
     }
 
     let gps_longitude = match metadata.get_tag(&&ExifTag::GPSLongitude(Vec::new())).next() {
@@ -538,19 +542,23 @@ fn get_metadata(image_path: &PathBuf) -> ImageMetadata {
         _ => &String::new(),
     };
 
-    let degrees = f64::from(gps_longitude[0].nominator) / f64::from(gps_longitude[0].denominator);
-    let minutes = f64::from(gps_longitude[1].nominator) / f64::from(gps_longitude[1].denominator);
-    let seconds = f64::from(gps_longitude[2].nominator) / f64::from(gps_longitude[2].denominator);
+    if gps_longitude.len() > 0 {
 
-    let longitude_dms: DMS;
-    if gps_longitude_ref == "E" {
-        longitude_dms = DMS::new(degrees as u16, minutes as u8, seconds, Some(Cardinal::East));
-        image_metadata.gps_longitude = longitude_dms.to_ddeg_angle().to_string();
-    } else if gps_longitude_ref == "W" {
-        longitude_dms = DMS::new(degrees as u16, minutes as u8, seconds, Some(Cardinal::West));
-        image_metadata.gps_longitude = longitude_dms.to_ddeg_angle().to_string();
-    } else {
-        println!("Some issue with gps_longitude_ref");
+        let degrees = f64::from(gps_longitude[0].nominator) / f64::from(gps_longitude[0].denominator);
+        let minutes = f64::from(gps_longitude[1].nominator) / f64::from(gps_longitude[1].denominator);
+        let seconds = f64::from(gps_longitude[2].nominator) / f64::from(gps_longitude[2].denominator);
+
+        let longitude_dms: DMS;
+        if gps_longitude_ref == "E" {
+            longitude_dms = DMS::new(degrees as u16, minutes as u8, seconds, Some(Cardinal::East));
+            image_metadata.gps_longitude = longitude_dms.to_ddeg_angle().to_string();
+        } else if gps_longitude_ref == "W" {
+            longitude_dms = DMS::new(degrees as u16, minutes as u8, seconds, Some(Cardinal::West));
+            image_metadata.gps_longitude = longitude_dms.to_ddeg_angle().to_string();
+        } else {
+            println!("Some issue with gps_longitude_ref");
+        }
+
     }
 
     image_metadata
@@ -582,164 +590,171 @@ fn save_metadata(
     metadata.set_tag(ExifTag::UserComment(user_comment.into()));
     metadata.set_tag(ExifTag::ImageDescription(description.into()));
 
-    let latitude =
-        f64::from_str(gps_latitude).expect("Error converting latitude from String to f64");
+    if !gps_latitude.is_empty() {
 
-    let latitude_dms: DMS = DMS::from_ddeg_angle(latitude);
+        let latitude =
+            f64::from_str(gps_latitude).expect("Error converting latitude from String to f64");
 
-    let latitude_ref;
-    if latitude > 0.0 {
-        latitude_ref = "N";
-    } else if latitude < 0.0 {
-        latitude_ref = "S";
-    } else {
-        latitude_ref = "";
-        println!("Could not get latitude ref from your input");
+        let latitude_dms: DMS = DMS::from_ddeg_angle(latitude);
+
+        let latitude_ref;
+        if latitude > 0.0 {
+            latitude_ref = "N";
+        } else if latitude < 0.0 {
+            latitude_ref = "S";
+        } else {
+            latitude_ref = "";
+            println!("Could not get latitude ref from your input");
+        }
+
+        let latitude_seconds = latitude_dms.seconds.round() as u8;
+        let latitude_vec_u8: Vec<u8> = if endian == Endian::Big {
+            vec![
+                u8::try_from(latitude_dms.degrees.to_le())
+                    .expect("Issue converting latitude degrees to u8"),
+                0_u8,
+                0_u8,
+                0_u8,
+                1_u8,
+                0_u8,
+                0_u8,
+                0_u8,
+                latitude_dms.minutes.to_be(),
+                0_u8,
+                0_u8,
+                0_u8,
+                1_u8,
+                0_u8,
+                0_u8,
+                0_u8,
+                latitude_seconds.to_be(),
+                0_u8,
+                0_u8,
+                0_u8,
+                1_u8,
+                0_u8,
+                0_u8,
+                0_u8,
+            ]
+        } else {
+            vec![
+                u8::try_from(latitude_dms.degrees.to_le())
+                    .expect("Issue converting latitude degrees to u8"),
+                0_u8,
+                0_u8,
+                0_u8,
+                1_u8,
+                0_u8,
+                0_u8,
+                0_u8,
+                latitude_dms.minutes.to_le(),
+                0_u8,
+                0_u8,
+                0_u8,
+                1_u8,
+                0_u8,
+                0_u8,
+                0_u8,
+                latitude_seconds.to_le(),
+                0_u8,
+                0_u8,
+                0_u8,
+                1_u8,
+                0_u8,
+                0_u8,
+                0_u8,
+            ]
+        };
+
+        let latitude_ur64 = Vec::<uR64>::from_u8_vec(&latitude_vec_u8, &endian);
+
+        metadata.set_tag(ExifTag::GPSLatitude(latitude_ur64));
+        metadata.set_tag(ExifTag::GPSLatitudeRef(latitude_ref.to_string()));
+
     }
 
-    let latitude_seconds = latitude_dms.seconds.round() as u8;
-    let latitude_vec_u8: Vec<u8> = if endian == Endian::Big {
-        vec![
-            u8::try_from(latitude_dms.degrees.to_le())
-                .expect("Issue converting latitude degrees to u8"),
-            0_u8,
-            0_u8,
-            0_u8,
-            1_u8,
-            0_u8,
-            0_u8,
-            0_u8,
-            latitude_dms.minutes.to_be(),
-            0_u8,
-            0_u8,
-            0_u8,
-            1_u8,
-            0_u8,
-            0_u8,
-            0_u8,
-            latitude_seconds.to_be(),
-            0_u8,
-            0_u8,
-            0_u8,
-            1_u8,
-            0_u8,
-            0_u8,
-            0_u8,
-        ]
-    } else {
-        vec![
-            u8::try_from(latitude_dms.degrees.to_le())
-                .expect("Issue converting latitude degrees to u8"),
-            0_u8,
-            0_u8,
-            0_u8,
-            1_u8,
-            0_u8,
-            0_u8,
-            0_u8,
-            latitude_dms.minutes.to_le(),
-            0_u8,
-            0_u8,
-            0_u8,
-            1_u8,
-            0_u8,
-            0_u8,
-            0_u8,
-            latitude_seconds.to_le(),
-            0_u8,
-            0_u8,
-            0_u8,
-            1_u8,
-            0_u8,
-            0_u8,
-            0_u8,
-        ]
-    };
+    if !gps_longitude.is_empty() {
 
-    let latitude_ur64 = Vec::<uR64>::from_u8_vec(&latitude_vec_u8, &endian);
+        let lonigtude =
+            f64::from_str(gps_longitude).expect("Error converting lonigtude from String to f64");
 
-    metadata.set_tag(ExifTag::GPSLatitude(latitude_ur64));
-    metadata.set_tag(ExifTag::GPSLatitudeRef(latitude_ref.to_string()));
+        let lonigtude_dms: DMS = DMS::from_ddeg_angle(lonigtude);
 
-    // LONGITUDE PLEASE
-    let lonigtude =
-        f64::from_str(gps_longitude).expect("Error converting lonigtude from String to f64");
+        let lonigtude_ref;
+        if lonigtude > 0.0 {
+            lonigtude_ref = "E";
+        } else if lonigtude < 0.0 {
+            lonigtude_ref = "W";
+        } else {
+            lonigtude_ref = "";
+            println!("Could not get lonigtude ref from your input");
+        }
 
-    let lonigtude_dms: DMS = DMS::from_ddeg_angle(lonigtude);
+        let lonigtude_seconds = lonigtude_dms.seconds.round() as u8;
+        let lonigtude_vec_u8: Vec<u8> = if endian == Endian::Big {
+            vec![
+                u8::try_from(lonigtude_dms.degrees.to_le())
+                    .expect("Issue converting longitude degrees to u8"),
+                0_u8,
+                0_u8,
+                0_u8,
+                1_u8,
+                0_u8,
+                0_u8,
+                0_u8,
+                lonigtude_dms.minutes.to_be(),
+                0_u8,
+                0_u8,
+                0_u8,
+                1_u8,
+                0_u8,
+                0_u8,
+                0_u8,
+                lonigtude_seconds.to_be(),
+                0_u8,
+                0_u8,
+                0_u8,
+                1_u8,
+                0_u8,
+                0_u8,
+                0_u8,
+            ]
+        } else {
+            vec![
+                u8::try_from(lonigtude_dms.degrees.to_le())
+                    .expect("Issue converting longitude degrees to u8"),
+                0_u8,
+                0_u8,
+                0_u8,
+                1_u8,
+                0_u8,
+                0_u8,
+                0_u8,
+                lonigtude_dms.minutes.to_le(),
+                0_u8,
+                0_u8,
+                0_u8,
+                1_u8,
+                0_u8,
+                0_u8,
+                0_u8,
+                lonigtude_seconds.to_le(),
+                0_u8,
+                0_u8,
+                0_u8,
+                1_u8,
+                0_u8,
+                0_u8,
+                0_u8,
+            ]
+        };
 
-    let lonigtude_ref;
-    if lonigtude > 0.0 {
-        lonigtude_ref = "E";
-    } else if lonigtude < 0.0 {
-        lonigtude_ref = "W";
-    } else {
-        lonigtude_ref = "";
-        println!("Could not get lonigtude ref from your input");
+        let lonigtude_ur64 = Vec::<uR64>::from_u8_vec(&lonigtude_vec_u8, &endian);
+
+        metadata.set_tag(ExifTag::GPSLongitude(lonigtude_ur64));
+        metadata.set_tag(ExifTag::GPSLongitudeRef(lonigtude_ref.to_string()));
+
     }
-
-    let lonigtude_seconds = lonigtude_dms.seconds.round() as u8;
-    let lonigtude_vec_u8: Vec<u8> = if endian == Endian::Big {
-        vec![
-            u8::try_from(lonigtude_dms.degrees.to_le())
-                .expect("Issue converting longitude degrees to u8"),
-            0_u8,
-            0_u8,
-            0_u8,
-            1_u8,
-            0_u8,
-            0_u8,
-            0_u8,
-            lonigtude_dms.minutes.to_be(),
-            0_u8,
-            0_u8,
-            0_u8,
-            1_u8,
-            0_u8,
-            0_u8,
-            0_u8,
-            lonigtude_seconds.to_be(),
-            0_u8,
-            0_u8,
-            0_u8,
-            1_u8,
-            0_u8,
-            0_u8,
-            0_u8,
-        ]
-    } else {
-        vec![
-            u8::try_from(lonigtude_dms.degrees.to_le())
-                .expect("Issue converting longitude degrees to u8"),
-            0_u8,
-            0_u8,
-            0_u8,
-            1_u8,
-            0_u8,
-            0_u8,
-            0_u8,
-            lonigtude_dms.minutes.to_le(),
-            0_u8,
-            0_u8,
-            0_u8,
-            1_u8,
-            0_u8,
-            0_u8,
-            0_u8,
-            lonigtude_seconds.to_le(),
-            0_u8,
-            0_u8,
-            0_u8,
-            1_u8,
-            0_u8,
-            0_u8,
-            0_u8,
-        ]
-    };
-
-    let lonigtude_ur64 = Vec::<uR64>::from_u8_vec(&lonigtude_vec_u8, &endian);
-
-    metadata.set_tag(ExifTag::GPSLongitude(lonigtude_ur64));
-    metadata.set_tag(ExifTag::GPSLongitudeRef(lonigtude_ref.to_string()));
 
     let _ = metadata.write_to_file(image_path);
 }
