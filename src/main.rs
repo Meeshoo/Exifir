@@ -588,7 +588,7 @@ fn save_metadata(
         println!("Could not get latitude ref from your input");
     }
 
-    let latitude_seconds = latitude_dms.seconds as u8;
+    let latitude_seconds = latitude_dms.seconds.round() as u8;
     let latitude_vec_u8: Vec<u8> = if endian == Endian::Big {
         vec![
             u8::try_from(latitude_dms.degrees.to_le()).expect("Issue converting latitude degrees to u8"),
@@ -665,7 +665,7 @@ fn save_metadata(
         println!("Could not get lonigtude ref from your input");
     }
 
-    let lonigtude_seconds = lonigtude_dms.seconds as u8;
+    let lonigtude_seconds = lonigtude_dms.seconds.round() as u8;
     let lonigtude_vec_u8: Vec<u8> = if endian == Endian::Big {
         vec![
             u8::try_from(lonigtude_dms.degrees.to_le()).expect("Issue converting longitude degrees to u8"),
