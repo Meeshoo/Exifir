@@ -476,21 +476,20 @@ fn get_metadata(image_path: &PathBuf) -> ImageMetadata {
         None => {
             println!("Could not get GPSLatitude from selected image");
             &Vec::new()
-        },
-        _ => { 
-            &Vec::new() 
         }
+        _ => &Vec::new(),
     };
 
-    let gps_latitude_ref = match metadata.get_tag(&ExifTag::GPSLatitudeRef(String::new())).next() {
+    let gps_latitude_ref = match metadata
+        .get_tag(&ExifTag::GPSLatitudeRef(String::new()))
+        .next()
+    {
         Some(ExifTag::GPSLatitudeRef(gps_latitude_ref)) => gps_latitude_ref,
         None => {
             println!("Could not get GPSLatitudeRef from selected image");
             &String::new()
-        },
-        _ => { 
-            &String::new() 
         }
+        _ => &String::new(),
     };
 
     let degrees = f64::from(gps_latitude[0].nominator) / f64::from(gps_latitude[0].denominator);
@@ -499,10 +498,20 @@ fn get_metadata(image_path: &PathBuf) -> ImageMetadata {
 
     let latitude_dms: DMS;
     if gps_latitude_ref == "N" {
-        latitude_dms = DMS::new(degrees as u16, minutes as u8, seconds, Some(Cardinal::North));
+        latitude_dms = DMS::new(
+            degrees as u16,
+            minutes as u8,
+            seconds,
+            Some(Cardinal::North),
+        );
         image_metadata.gps_latitude = latitude_dms.to_ddeg_angle().to_string();
     } else if gps_latitude_ref == "S" {
-        latitude_dms = DMS::new(degrees as u16, minutes as u8, seconds, Some(Cardinal::South));
+        latitude_dms = DMS::new(
+            degrees as u16,
+            minutes as u8,
+            seconds,
+            Some(Cardinal::South),
+        );
         image_metadata.gps_latitude = latitude_dms.to_ddeg_angle().to_string();
     } else {
         println!("Some issue with latitude_ref")
@@ -513,21 +522,20 @@ fn get_metadata(image_path: &PathBuf) -> ImageMetadata {
         None => {
             println!("Could not get GPSLongitude from selected image");
             &Vec::new()
-        },
-        _ => { 
-            &Vec::new() 
         }
+        _ => &Vec::new(),
     };
 
-    let gps_longitude_ref = match metadata.get_tag(&ExifTag::GPSLongitudeRef(String::new())).next() {
+    let gps_longitude_ref = match metadata
+        .get_tag(&ExifTag::GPSLongitudeRef(String::new()))
+        .next()
+    {
         Some(ExifTag::GPSLongitudeRef(gps_longitude_ref)) => gps_longitude_ref,
         None => {
             println!("Could not get GPSLongitudeRef from selected image");
             &String::new()
-        },
-        _ => { 
-            &String::new() 
         }
+        _ => &String::new(),
     };
 
     let degrees = f64::from(gps_longitude[0].nominator) / f64::from(gps_longitude[0].denominator);
@@ -574,7 +582,8 @@ fn save_metadata(
     metadata.set_tag(ExifTag::UserComment(user_comment.into()));
     metadata.set_tag(ExifTag::ImageDescription(description.into()));
 
-    let latitude= f64::from_str(gps_latitude).expect("Error converting latitude from String to f64");
+    let latitude =
+        f64::from_str(gps_latitude).expect("Error converting latitude from String to f64");
 
     let latitude_dms: DMS = DMS::from_ddeg_angle(latitude);
 
@@ -591,7 +600,8 @@ fn save_metadata(
     let latitude_seconds = latitude_dms.seconds.round() as u8;
     let latitude_vec_u8: Vec<u8> = if endian == Endian::Big {
         vec![
-            u8::try_from(latitude_dms.degrees.to_le()).expect("Issue converting latitude degrees to u8"),
+            u8::try_from(latitude_dms.degrees.to_le())
+                .expect("Issue converting latitude degrees to u8"),
             0_u8,
             0_u8,
             0_u8,
@@ -618,7 +628,8 @@ fn save_metadata(
         ]
     } else {
         vec![
-            u8::try_from(latitude_dms.degrees.to_le()).expect("Issue converting latitude degrees to u8"),
+            u8::try_from(latitude_dms.degrees.to_le())
+                .expect("Issue converting latitude degrees to u8"),
             0_u8,
             0_u8,
             0_u8,
@@ -651,7 +662,8 @@ fn save_metadata(
     metadata.set_tag(ExifTag::GPSLatitudeRef(latitude_ref.to_string()));
 
     // LONGITUDE PLEASE
-    let lonigtude= f64::from_str(gps_longitude).expect("Error converting lonigtude from String to f64");
+    let lonigtude =
+        f64::from_str(gps_longitude).expect("Error converting lonigtude from String to f64");
 
     let lonigtude_dms: DMS = DMS::from_ddeg_angle(lonigtude);
 
@@ -668,7 +680,8 @@ fn save_metadata(
     let lonigtude_seconds = lonigtude_dms.seconds.round() as u8;
     let lonigtude_vec_u8: Vec<u8> = if endian == Endian::Big {
         vec![
-            u8::try_from(lonigtude_dms.degrees.to_le()).expect("Issue converting longitude degrees to u8"),
+            u8::try_from(lonigtude_dms.degrees.to_le())
+                .expect("Issue converting longitude degrees to u8"),
             0_u8,
             0_u8,
             0_u8,
@@ -695,7 +708,8 @@ fn save_metadata(
         ]
     } else {
         vec![
-            u8::try_from(lonigtude_dms.degrees.to_le()).expect("Issue converting longitude degrees to u8"),
+            u8::try_from(lonigtude_dms.degrees.to_le())
+                .expect("Issue converting longitude degrees to u8"),
             0_u8,
             0_u8,
             0_u8,
@@ -726,8 +740,6 @@ fn save_metadata(
 
     metadata.set_tag(ExifTag::GPSLongitude(lonigtude_ur64));
     metadata.set_tag(ExifTag::GPSLongitudeRef(lonigtude_ref.to_string()));
-
-
 
     let _ = metadata.write_to_file(image_path);
 }
