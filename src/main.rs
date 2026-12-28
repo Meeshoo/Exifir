@@ -7,7 +7,6 @@ use std::str::FromStr;
 
 use dms_coordinates::Cardinal::{self};
 use dms_coordinates::DMS;
-use little_exif::endian::Endian;
 use little_exif::exif_tag::ExifTag;
 use little_exif::metadata::Metadata;
 
