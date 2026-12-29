@@ -383,6 +383,11 @@ fn get_metadata(image_path: &PathBuf) -> ImageMetadata {
         .expect("Failed to convert image path to string")
         .to_string();
 
+    if image_metadata.image_path == "" {
+        println!("Image path is empty, likely no image is selected");
+        return image_metadata;
+    }
+
     image_metadata.image_filename = image_path
         .file_name()
         .expect("Failed to get filename from path")
