@@ -369,6 +369,7 @@ fn load_folder() -> Vec<PathBuf> {
             continue;
         }
         files.push(file.expect("Failed to get file").path());
+        files.sort();
     }
 
     files
