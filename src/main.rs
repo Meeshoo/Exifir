@@ -369,6 +369,7 @@ fn load_folder() -> Vec<PathBuf> {
             continue;
         }
         files.push(file.expect("Failed to get file").path());
+        files.sort();
     }
 
     files
@@ -381,6 +382,11 @@ fn get_metadata(image_path: &PathBuf) -> ImageMetadata {
         .to_str()
         .expect("Failed to convert image path to string")
         .to_string();
+
+    if image_metadata.image_path == "" {
+        println!("Image path is empty, likely no image is selected");
+        return image_metadata;
+    }
 
     image_metadata.image_filename = image_path
         .file_name()
